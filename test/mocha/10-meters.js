@@ -129,6 +129,51 @@ describe('meters', () => {
   });
 
   describe('use', () => {
+    it('sets storage and adds operations', async () => {
+      const meter = {id: await generateId()};
+      await meters.insert({meter});
+      await meters.use({meter, newUsage: {storage: 8, operations: 3}});
+
+      let err;
+      let res;
+      try {
+        res = await meters.use({meter, newUsage: {storage: 2, operations: 4}});
+      } catch(e) {
+        err = e;
+      }
+      should.not.exist(err);
+      should.exist(res);
+      res.meter.id.should.equal(meter.id);
+      res.meta.usage.storage.should.equal(2);
+      res.meta.usage.operations.should.equal(7);
+
+      const record = await meters.get({id: meter.id});
+      record.meta.usage.storage.should.equal(2);
+      record.meta.usage.operations.should.equal(7);
+    });
+    it('rejects a report that would overflow the operations count', async () => {
+      const meter = {id: await generateId()};
+      await meters.insert({meter});
+      await meters.use({
+        meter, newUsage: {storage: 8, operations: Number.MAX_SAFE_INTEGER}
+      });
+
+      let err;
+      let res;
+      try {
+        res = await meters.use({meter, newUsage: {storage: 2, operations: 1}});
+      } catch(e) {
+        err = e;
+      }
+      should.not.exist(res);
+      should.exist(err);
+      err.name.should.equal('InvalidStateError');
+      err.details.httpStatusCode.should.equal(409);
+
+      const record = await meters.get({id: meter.id});
+      record.meta.usage.storage.should.equal(8);
+      record.meta.usage.operations.should.equal(Number.MAX_SAFE_INTEGER);
+    });
     it('should throw error if "meter" param is not passed', async () => {
       let err;
       let res;
