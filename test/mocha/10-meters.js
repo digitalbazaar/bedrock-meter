@@ -130,10 +130,11 @@ describe('meters', () => {
 
   describe('use', () => {
     it('sets storage and adds operations', async () => {
-      const meter = {id: await generateId()};
-      await meters.insert({meter});
+      const {meter} = await meters.insert({meter: {id: await generateId()}});
+      meter.sequence++;
       await meters.use({meter, newUsage: {storage: 8, operations: 3}});
 
+      meter.sequence++;
       let err;
       let res;
       try {
@@ -144,20 +145,52 @@ describe('meters', () => {
       should.not.exist(err);
       should.exist(res);
       res.meter.id.should.equal(meter.id);
+      res.meter.sequence.should.equal(2);
       res.meta.usage.storage.should.equal(2);
       res.meta.usage.operations.should.equal(7);
 
       const record = await meters.get({id: meter.id});
+      record.meter.sequence.should.equal(2);
       record.meta.usage.storage.should.equal(2);
       record.meta.usage.operations.should.equal(7);
     });
-    it('rejects a report that would overflow the operations count', async () => {
-      const meter = {id: await generateId()};
-      await meters.insert({meter});
+    it('rejects repeated and skipped sequences without recording usage',
+      async () => {
+        const id = await generateId();
+        const {meter} = await meters.insert({meter: {id}});
+        meter.sequence++;
+        await meters.use({meter, newUsage: {storage: 8, operations: 3}});
+
+        for(const sequence of [meter.sequence, meter.sequence + 2]) {
+          let err;
+          let res;
+          try {
+            res = await meters.use({
+              meter: {...meter, sequence},
+              newUsage: {storage: 2, operations: 3}
+            });
+          } catch(e) {
+            err = e;
+          }
+          should.not.exist(res);
+          should.exist(err);
+          err.name.should.equal('InvalidStateError');
+          err.details.httpStatusCode.should.equal(409);
+        }
+
+        const record = await meters.get({id});
+        record.meter.sequence.should.equal(1);
+        record.meta.usage.storage.should.equal(8);
+        record.meta.usage.operations.should.equal(3);
+      });
+    it('rejects a report that would overflow operations', async () => {
+      const {meter} = await meters.insert({meter: {id: await generateId()}});
+      meter.sequence++;
       await meters.use({
         meter, newUsage: {storage: 8, operations: Number.MAX_SAFE_INTEGER}
       });
 
+      meter.sequence++;
       let err;
       let res;
       try {
@@ -171,6 +204,7 @@ describe('meters', () => {
       err.details.httpStatusCode.should.equal(409);
 
       const record = await meters.get({id: meter.id});
+      record.meter.sequence.should.equal(1);
       record.meta.usage.storage.should.equal(8);
       record.meta.usage.operations.should.equal(Number.MAX_SAFE_INTEGER);
     });
