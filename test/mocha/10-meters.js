@@ -129,16 +129,16 @@ describe('meters', () => {
   });
 
   describe('use', () => {
-    it('sets storage and adds operations', async () => {
+    it('sets storage and adds compute', async () => {
       const {meter} = await meters.insert({meter: {id: await generateId()}});
       meter.sequence++;
-      await meters.use({meter, newUsage: {storage: 8, operations: 3}});
+      await meters.use({meter, newUsage: {storage: 8, compute: 3}});
 
       meter.sequence++;
       let err;
       let res;
       try {
-        res = await meters.use({meter, newUsage: {storage: 2, operations: 4}});
+        res = await meters.use({meter, newUsage: {storage: 2, compute: 4}});
       } catch(e) {
         err = e;
       }
@@ -147,19 +147,19 @@ describe('meters', () => {
       res.meter.id.should.equal(meter.id);
       res.meter.sequence.should.equal(2);
       res.meta.usage.storage.should.equal(2);
-      res.meta.usage.operations.should.equal(7);
+      res.meta.usage.compute.should.equal(7);
 
       const record = await meters.get({id: meter.id});
       record.meter.sequence.should.equal(2);
       record.meta.usage.storage.should.equal(2);
-      record.meta.usage.operations.should.equal(7);
+      record.meta.usage.compute.should.equal(7);
     });
     it('rejects repeated and skipped sequences without recording usage',
       async () => {
         const id = await generateId();
         const {meter} = await meters.insert({meter: {id}});
         meter.sequence++;
-        await meters.use({meter, newUsage: {storage: 8, operations: 3}});
+        await meters.use({meter, newUsage: {storage: 8, compute: 3}});
 
         for(const sequence of [meter.sequence, meter.sequence + 2]) {
           let err;
@@ -167,7 +167,7 @@ describe('meters', () => {
           try {
             res = await meters.use({
               meter: {...meter, sequence},
-              newUsage: {storage: 2, operations: 3}
+              newUsage: {storage: 2, compute: 3}
             });
           } catch(e) {
             err = e;
@@ -181,20 +181,20 @@ describe('meters', () => {
         const record = await meters.get({id});
         record.meter.sequence.should.equal(1);
         record.meta.usage.storage.should.equal(8);
-        record.meta.usage.operations.should.equal(3);
+        record.meta.usage.compute.should.equal(3);
       });
-    it('rejects a report that would overflow operations', async () => {
+    it('rejects a report that would overflow compute', async () => {
       const {meter} = await meters.insert({meter: {id: await generateId()}});
       meter.sequence++;
       await meters.use({
-        meter, newUsage: {storage: 8, operations: Number.MAX_SAFE_INTEGER}
+        meter, newUsage: {storage: 8, compute: Number.MAX_SAFE_INTEGER}
       });
 
       meter.sequence++;
       let err;
       let res;
       try {
-        res = await meters.use({meter, newUsage: {storage: 2, operations: 1}});
+        res = await meters.use({meter, newUsage: {storage: 2, compute: 1}});
       } catch(e) {
         err = e;
       }
@@ -206,7 +206,7 @@ describe('meters', () => {
       const record = await meters.get({id: meter.id});
       record.meter.sequence.should.equal(1);
       record.meta.usage.storage.should.equal(8);
-      record.meta.usage.operations.should.equal(Number.MAX_SAFE_INTEGER);
+      record.meta.usage.compute.should.equal(Number.MAX_SAFE_INTEGER);
     });
     it('should throw error if "meter" param is not passed', async () => {
       let err;
@@ -249,14 +249,14 @@ describe('meters', () => {
       should.exist(err);
       err.name.should.equal('AssertionError');
     });
-    it('should throw error if "newUsage.operations" is not a number',
+    it('should throw error if "newUsage.compute" is not a number',
       async () => {
         let err;
         let res;
         const meter = {id: 'z19zMxFgrtXrR3RArhogVQ78T'};
         const newUsage = {
           storage: 1,
-          operations: 'NOT-A-NUMBER'
+          compute: 'NOT-A-NUMBER'
         };
         try {
           res = await meters.use({meter, newUsage});
