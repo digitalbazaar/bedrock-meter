@@ -132,13 +132,15 @@ describe('meters', () => {
     it('sets storage and adds compute', async () => {
       const {meter} = await meters.insert({meter: {id: await generateId()}});
       meter.sequence++;
-      await meters.use({meter, newUsage: {storage: 8, compute: 3}});
+      await meters.use({meter, newUsage: {storage: 8, operations: 3}});
 
       meter.sequence++;
       let err;
       let res;
       try {
-        res = await meters.use({meter, newUsage: {storage: 2, compute: 4}});
+        res = await meters.use({
+          meter, newUsage: {storage: 2, compute: 0, operations: 4}
+        });
       } catch(e) {
         err = e;
       }
@@ -147,12 +149,12 @@ describe('meters', () => {
       res.meter.id.should.equal(meter.id);
       res.meter.sequence.should.equal(2);
       res.meta.usage.storage.should.equal(2);
-      res.meta.usage.compute.should.equal(7);
+      res.meta.usage.compute.should.equal(3);
 
       const record = await meters.get({id: meter.id});
       record.meter.sequence.should.equal(2);
       record.meta.usage.storage.should.equal(2);
-      record.meta.usage.compute.should.equal(7);
+      record.meta.usage.compute.should.equal(3);
     });
     it('rejects repeated and skipped sequences without recording usage',
       async () => {
