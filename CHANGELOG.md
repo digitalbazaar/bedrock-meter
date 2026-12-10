@@ -1,5 +1,15 @@
 # bedrock-meter ChangeLog
 
+## 6.1.0 - 2026-12-dd
+
+### Added
+- Record usage with `meters.use()`. Each report sets current storage and adds
+  compute usage. A report must advance the meter sequence by one.
+
+### Changed
+- Store compute usage in `meta.usage.compute`. `meters.use()` still accepts
+  `newUsage.operations` as a deprecated input.
+
 ## 6.0.0 - 2025-03-07
 
 ### Changed
