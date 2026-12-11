@@ -1,5 +1,11 @@
 # bedrock-meter ChangeLog
 
+## 6.1.0 - 2026-mm-dd
+
+### Changed
+- Record remotely reported meter use.
+- Prefer `compute` over `operations` for tracking compute.
+
 ## 6.0.0 - 2025-03-07
 
 ### Changed
