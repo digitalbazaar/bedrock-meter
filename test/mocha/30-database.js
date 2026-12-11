@@ -38,10 +38,7 @@ describe('Meters Database Tests', function() {
         executionStats.nReturned.should.equal(1);
         executionStats.totalKeysExamined.should.equal(1);
         executionStats.totalDocsExamined.should.equal(1);
-        executionStats.executionStages.inputStage.inputStage.inputStage.stage
-          .should.equal('IXSCAN');
-        executionStats.executionStages.inputStage.inputStage.inputStage
-          .keyPattern.should.eql({'meter.id': 1});
+        _assertMeterIdIndex({executionStats});
       });
     it(`is properly indexed for 'meter.id' in remove()`,
       async function() {
@@ -51,10 +48,17 @@ describe('Meters Database Tests', function() {
         executionStats.nReturned.should.equal(1);
         executionStats.totalKeysExamined.should.equal(1);
         executionStats.totalDocsExamined.should.equal(1);
-        executionStats.executionStages.inputStage.inputStage.stage
-          .should.equal('IXSCAN');
-        executionStats.executionStages.inputStage.inputStage
-          .keyPattern.should.eql({'meter.id': 1});
+        _assertMeterIdIndex({executionStats});
       });
   });
 });
+
+function _assertMeterIdIndex({executionStats}) {
+  // MongoDB can use a single EXPRESS_IXSCAN stage for a meter ID lookup.
+  let stage = executionStats.executionStages;
+  while(stage.inputStage) {
+    stage = stage.inputStage;
+  }
+  ['IXSCAN', 'EXPRESS_IXSCAN'].should.include(stage.stage);
+  stage.indexName.should.equal('meter.id_1');
+}
