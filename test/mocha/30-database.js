@@ -54,9 +54,10 @@ describe('Meters Database Tests', function() {
 });
 
 function _assertMeterIdIndex({executionStats}) {
-  // MongoDB can use a single EXPRESS_IXSCAN stage for a meter ID lookup.
   let stage = executionStats.executionStages;
+  // the loop stops immediately if EXPRESS_IXSCAN is the only stage.
   while(stage.inputStage) {
+    // follow input stages to the leaf, where the index scan should be.
     stage = stage.inputStage;
   }
   ['IXSCAN', 'EXPRESS_IXSCAN'].should.include(stage.stage);
