@@ -1,6 +1,6 @@
 # bedrock-meter ChangeLog
 
-## 6.1.0 - 2026-mm-dd
+## 6.1.0 - 2026-12-11
 
 ### Changed
 - Record remotely reported meter use.
